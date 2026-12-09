@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="img/sa.png">
+    <title>Devlog - Brain Explosion</title>
+
+    <meta name="description" content="Brain Explosion 팀의 NOSTALGIA 개발 일지입니다.">
+    <meta name="keywords" content="Brain Explosion, 개발일지, 개발 일지, NOSTALGIA, 인디 게임">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="styles/gallery.css">
+    <link rel="stylesheet" href="styles/devlog.css">
+</head>
+<body>
+    <div class="particles" id="particles"></div>
+
+    <nav>
+        <div class="nav-container">
+            <div class="logo-container">
+                <img src="img/logo.png" alt="Brain Explosion Logo" class="logo-img">
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="index.html#game">Games</a></li>
+                <li><a href="index.html#team">Team</a></li>
+                <li><a href="index.html#contact">Contact</a></li>
+                <li><a href="gallery.html">Gallery</a></li>
+                <li><a href="devlog.html">Devlog</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <section class="gallery-hero">
+        <div>
+            <h1>DEV LOG</h1>
+            <p>NOSTALGIA를 만들어가는 과정을 기록합니다</p>
+        </div>
+    </section>
+
+    <div class="gallery-container">
+        <!-- 글 목록 -->
+        <div class="devlog-list" id="devlog-list">
+            <p class="devlog-message">불러오는 중...</p>
+        </div>
+
+        <!-- 글 상세 -->
+        <article class="devlog-post" id="devlog-post" hidden>
+            <a href="devlog.html" class="devlog-back"><i class="fas fa-arrow-left"></i> 목록으로</a>
+            <header class="devlog-post-header">
+                <h2 id="devlog-title"></h2>
+                <div class="devlog-meta" id="devlog-meta"></div>
+            </header>
+            <div class="devlog-content" id="devlog-content"></div>
+        </article>
+    </div>
+
+    <footer>
+        &copy; 2025 Brain Explosion. All rights reserved.
+    </footer>
+
+    <!-- 마크다운 변환 / 보안 처리 라이브러리 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.9/purify.min.js"></script>
+
+    <script>
+        // 글 목록 파일 위치 (새 글을 올리면 이 파일에 한 줄만 추가하면 됩니다)
+        const POSTS_URL = 'posts/posts.json';
+        const PLACEHOLDER = 'https://via.placeholder.com/640x360/1a1a1a/f97a00?text=DEV+LOG';
+
+        const listEl = document.getElementById('devlog-list');
+        const postEl = document.getElementById('devlog-post');
+        const titleEl = document.getElementById('devlog-title');
+        const metaEl = document.getElementById('devlog-meta');
+        const contentEl = document.getElementById('devlog-content');
+
+        // 주소의 ?post=글id 로 어떤 글을 보여줄지 결정
+        const postId = new URLSearchParams(location.search).get('post');
+
+        function el(tag, className, text) {
+            const e = document.createElement(tag);
+            if (className) e.className = className;
+            if (text) e.textContent = text;
+            return e;
+        }
+
+        function showMessage(msg) {
+            listEl.replaceChildren(el('p', 'devlog-message', msg));
+        }
+
+        // 노션 내보내기 때 붙는 맨 위 제목(#)과 "작성: ..." 인용 줄 제거
+        function cleanMarkdown(md) {
+            return md
+                .replace(/^\uFEFF/, '')
+                .replace(/^#\s+.*\n+/, '')
+                .replace(/^>\s*작성:.*\n+/, '');
+        }
+
+        function isRelative(url) {
+            return url && !/^([a-z][a-z0-9+.-]*:|\/\/|\/|#)/i.test(url);
+        }
+
+        // 본문 속 상대경로 이미지를 글 폴더 기준으로 바꿔줌
+        function fixMedia(root, base) {
+            root.querySelectorAll('img').forEach(img => {
+                const src = img.getAttribute('src');
+                if (isRelative(src)) img.setAttribute('src', `${base}/${src}`);
+                img.loading = 'lazy';
+            });
+            root.querySelectorAll('a[href]').forEach(a => {
+                if (/^https?:/i.test(a.getAttribute('href'))) {
+                    a.target = '_blank';
+                    a.rel = 'noopener noreferrer';
+                }
+            });
+        }
+
+        function renderList(posts) {
+            if (!posts.length) {
+                showMessage('아직 등록된 개발일지가 없어요.');
+                return;
+            }
+            listEl.replaceChildren();
+
+            posts.forEach(post => {
+                const card = el('a', 'devlog-card fade-in');
+                card.href = `devlog.html?post=${encodeURIComponent(post.id)}`;
+
+                if (post.cover) {
+                    const img = el('img');
+                    img.src = `${post.folder}/${post.cover}`;
+                    img.alt = post.title;
+                    img.loading = 'lazy';
+                    img.onerror = () => { img.onerror = null; img.src = PLACEHOLDER; };
+                    card.append(img);
+                }
+
+                const info = el('div', 'devlog-card-info');
+                info.append(el('span', 'devlog-date', post.date), el('h3', '', post.title));
+                if (post.summary) info.append(el('p', '', post.summary));
+                if (post.tags && post.tags.length) {
+                    const tags = el('div', 'devlog-tags');
+                    post.tags.forEach(t => tags.append(el('span', 'gallery-item-tag', t)));
+                    info.append(tags);
+                }
+                card.append(info);
+                listEl.append(card);
+            });
+
+            handleScrollAnimations();
+        }
+
+        async function renderPost(post) {
+            const base = post.folder.replace(/\/$/, '');
+            const res = await fetch(`${base}/${post.file || 'index.md'}`, { cache: 'no-cache' });
+            if (!res.ok) throw new Error('md 파일을 불러오지 못했습니다');
+
+            const md = cleanMarkdown(await res.text());
+            contentEl.innerHTML = DOMPurify.sanitize(marked.parse(md));
+            fixMedia(contentEl, base);
+
+            titleEl.textContent = post.title;
+            metaEl.replaceChildren(el('span', 'devlog-date', post.date));
+            if (post.author) metaEl.append(`작성: ${post.author}`);
+
+            document.title = `${post.title} - Brain Explosion`;
+            document.body.classList.add('is-post');
+            listEl.hidden = true;
+            postEl.hidden = false;
+            window.scrollTo(0, 0);
+        }
+
+        async function init() {
+            try {
+                const res = await fetch(POSTS_URL, { cache: 'no-cache' });
+                if (!res.ok) throw new Error('posts.json 로드 실패');
+                const posts = await res.json();
+                posts.sort((a, b) => b.date.localeCompare(a.date)); // 최신순
+
+                if (postId) {
+                    const post = posts.find(p => p.id === postId);
+                    if (!post) {
+                        showMessage('해당 개발일지를 찾을 수 없어요.');
+                        return;
+                    }
+                    await renderPost(post);
+                } else {
+                    renderList(posts);
+                }
+            } catch (err) {
+                console.error(err);
+                showMessage('개발일지를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+            }
+        }
+
+        // 파티클 생성
+        function createParticles() {
+            const particlesContainer = document.getElementById('particles');
+            const particleCount = 60;
+
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.top = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 6 + 's';
+                particle.style.animationDuration = (Math.random() * 4 + 4) + 's';
+                particlesContainer.appendChild(particle);
+            }
+        }
+
+        // 스크롤 애니메이션
+        function handleScrollAnimations() {
+            document.querySelectorAll('.fade-in').forEach(element => {
+                if (element.getBoundingClientRect().top < window.innerHeight - 150) {
+                    element.classList.add('visible');
+                }
+            });
+        }
+
+        // 네비게이션 스크롤 효과
+        window.addEventListener('scroll', () => {
+            const nav = document.querySelector('nav');
+            nav.style.background = window.scrollY > 100
+                ? 'rgba(10, 10, 10, 0.95)'
+                : 'rgba(10, 10, 10, 0.9)';
+            handleScrollAnimations();
+        });
+
+        // 초기화
+        document.addEventListener('DOMContentLoaded', () => {
+            createParticles();
+            init();
+        });
+
+        // 마우스 효과
+        document.addEventListener('mousemove', (e) => {
+            const cursor = document.createElement('div');
+            cursor.style.position = 'fixed';
+            cursor.style.left = e.clientX + 'px';
+            cursor.style.top = e.clientY + 'px';
+            cursor.style.width = '8px';
+            cursor.style.height = '8px';
+            cursor.style.background = 'rgba(249, 122, 0, 0.4)';
+            cursor.style.borderRadius = '50%';
+            cursor.style.pointerEvents = 'none';
+            cursor.style.zIndex = '9999';
+            cursor.style.animation = 'cursor-fade 1s ease-out forwards';
+
+            document.body.appendChild(cursor);
+            setTimeout(() => cursor.remove(), 1000);
+        });
+
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes cursor-fade {
+                0% { opacity: 1; transform: scale(1); }
+                100% { opacity: 0; transform: scale(2.5); }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
