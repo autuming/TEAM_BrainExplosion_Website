@@ -622,6 +622,64 @@ nav {
     }
 }
 
+/* 게임 섹션 — 준비 중 슬롯 (게임 정보가 정해지면 .game-card 로 교체) */
+.game-soon {
+    height: 240px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    text-align: center;
+    background: rgba(0, 0, 0, 0.4);
+    border: 2px dashed rgba(249, 122, 0, 0.35);
+    clip-path: polygon(40px 0%, 100% 0%, 100% calc(100% - 40px), calc(100% - 40px) 100%, 0% 100%, 0% 40px);
+    cursor: default;
+}
+
+.game-soon__icon {
+    font-size: 2.4rem;
+    color: rgba(249, 122, 0, 0.7);
+    filter: drop-shadow(0 0 12px rgba(249, 122, 0, 0.6));
+    animation: soon-pulse 2.4s ease-in-out infinite;
+}
+
+.game-soon__title {
+    font-size: 1.6rem;
+    font-weight: 800;
+    letter-spacing: 6px;
+    background: linear-gradient(45deg, #F97A00, #ffffff, #00ffff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.game-soon__desc {
+    font-size: 0.95rem;
+    color: rgba(255, 255, 255, 0.5);
+    letter-spacing: 1px;
+}
+
+@keyframes soon-pulse {
+    0%, 100% { opacity: 0.5; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.08); }
+}
+
+@media (max-width: 768px) {
+    .game-soon {
+        height: 180px;
+        clip-path: polygon(20px 0%, 100% 0%, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0% 100%, 0% 20px);
+    }
+
+    .game-soon__icon { font-size: 1.9rem; }
+    .game-soon__title { font-size: 1.2rem; letter-spacing: 4px; }
+    .game-soon__desc { font-size: 0.85rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .game-soon__icon { animation: none; }
+}
+
 /* 팀 멤버 섹션 */
 .team-grid {
     display: grid;
